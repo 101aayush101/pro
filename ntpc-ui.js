@@ -11,8 +11,19 @@ const list=Array.from({length:index.length},(_,p)=>Array.from({length:100},(_,i)
 const base='#/ntpc', count=topics.length, sets=['Reasoning','General Awareness','Maths'], code=['logic','ga','maths'];
 const shapes={triangle:'M7 49L34 8L60 49Z M34 8V49',square:'M12 9H53V50H12Z M12 9L53 50',rectangle:'M4 13H60V47H4Z M4 13L60 47',parallelogram:'M17 13H61L47 47H3Z M17 13V47',rhombus:'M3 30L32 6L61 30L32 54Z M3 30H61 M32 6V54',trapezium:'M18 13H48L61 48H3Z M18 13V48',circle:'M32 30H55 M55 30A23 23 0 1 1 9 30A23 23 0 1 1 55 30',sector:'M10 48V8A40 40 0 0 1 50 48Z'};
 const icon=id=>`<svg class="rr-shape" viewBox="0 0 64 60" aria-hidden="true"><path d="${shapes[id]}" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" fill="currentColor" fill-opacity=".1"/></svg>`;
-const glyph=['△','◇','09','÷','∶','%','₹','◷','↗','∑','x²','∠','θ','…','AB','↳','▦','∩','⌛','§','◎','₹','⚛','⌘','♬','✦','◷'];
+const glyph=['△','◇','09','÷','∶','%','₹','◷','↗','∑','x²','∠','θ','…','AB','↳','▦','∩','⌛','§','◎','₹','⚛','⌘','♬','✦','◷','Aa','§','★','♧'];
 const label=(id)=>window.CGL_DATA.catalog.find(t=>t.id===id);
+
+const older={"clock":["https://testbook.com/question-answer/consider-4th-march-to-be-a-wednesday-in-2018-what--627e58738ffe42c0563c0a3b","15 Mar 2021 Shift 1"],"units":["https://testbook.com/question-answer/the-digit-in-the-units-place-of-the-product-6--62712b0da22496202e29b799","22 Feb 2021 Shift 2"],"graph":["https://testbook.com/question-answer/the-bar-graph-given-below-shows-that-sale-of-wirel--628375ff6d0c273597cc0605/amp","8 April 2021 Shift 2"],"jumble":["https://testbook.com/question-answer/letters-of-a-word-are-jumbled-and-each-letter-has--616e647f2d9d183bccfe392e","8 Jan 2021 Shift 1"],"actions":["https://testbook.com/question-answer/read-the-given-statement-and-courses-of-action-car--62780ba2d3ab17fa3390804d","7 Mar 2021 Shift 1"]};
+const olderLink=t=>{
+ const [url,d]=older[t.id]||[];
+ return url?`<a class="rr-btn text" title="Testbook · ${d}" href="${url}" target="_blank" rel="noopener noreferrer">2021 PYQ ↗</a>`:'<small>No tagged PYQs</small>'
+};
+const adapted=new Map();
+for(const id of [N.planes,map.get('current').full]){
+ for(const q of window.CGL_DATA.getQuestions(label(id)))adapted.set(q.source.join('-'),q)
+}
+
 const launch=(id,txt,style='')=>`<button class="rr-btn ${style}" data-start-rr="${id}">${txt}</button>`;
 const link=(path,txt,style='')=>`<a class="rr-btn ${style}" href="${base}/${path}">${txt}</a>`;
 const srcLink=r=>`<a class="rr-paperlink" href="${r.url}" target="_blank" rel="noopener noreferrer">airGurukul · ${r.date} · Q${r.n} · p. ${r.page} ↗</a>`;
@@ -50,18 +61,19 @@ N.render=function({shell,data,intro}){
  if(slug==='paper'||slug==='matches'){
   const t=slug==='matches'?map.get(sub):null,all=t?.refs||(slug==='paper'?list[Number(sub)]:null);
   if(!all?.length){location.replace(base);return}
-  const i=Math.min(Math.max(1,parseInt(pos)||1),all.length)-1,r=all[i],path=slug+'/'+sub+'/',opts='ABCD'.split('');
+  const i=Math.min(Math.max(1,parseInt(pos)||1),all.length)-1,r=all[i],item=adapted.get(r.p+'-'+r.n),path=slug+'/'+sub+'/',opts='ABCD'.split('');
   page(nav((i+1)+' of '+all.length,t?t.chapter:'papers',t?t.name:'All papers')+`<section class="rr-reader">
    <div class="rr-line"><div><b>${r.date} · Q${r.n}</b><p>${fields[r.subject]} · page ${r.page}</p></div>
    <select id="rr-pick" aria-label="Select a source question">${all.map((q,j)=>`<option value="${j+1}" ${i===j?'selected':''}>${t?q.date:sets[q.subject]} · Q${q.n}</option>`).join('')}</select></div>
-   <div class="rr-actions">${i?link(path+i,'← Prev','quiet'):''}${i+1<all.length?link(path+(i+2),'Next →'):link(t?t.chapter:'papers','Finish ✓')}${srcLink(r)}</div>
-   <div class="rr-pdf" id="rr-frame"><button class="rr-btn" id="rr-show">Load PDF on page ${r.page}</button><small>If the preview is blocked, use the source link above and go to Q${r.n}.</small></div>
-   ${r.key==='-'?'<b>Bonus item · No answer check</b>':`<div class="rr-actions" id="rr-answers"><b>Your choice</b>${opts.map(x=>`<button class="rr-btn quiet" data-rr-option="${x}">${x}</button>`).join('')}<button class="rr-btn quiet" data-rr-option="?">Reveal key</button></div><div id="rr-feedback" aria-live="polite"></div>`}</section>`,
+   <div class="rr-actions">${i?link(path+i,'← Prev','quiet'):''}${i+1<all.length?link(path+(i+2),'Next →'):link(t?t.chapter:'papers','Finish ✓')}</div>
+   <div class="rr-source"><div><b>Original · Q${r.n} on page ${r.page}</b><p>airGurukul · ${r.date} · Bilingual PDF</p></div><a class="rr-btn" href="${r.url}" target="_blank" rel="noopener noreferrer">Open paper ↗</a></div>
+   ${item?`<div class="rr-inline"><span class="tag">Adapted PYQ · New choices</span><h3>${item.question}</h3><div class="rr-actions">${item.options.map((x,k)=>`<button class="rr-btn quiet" data-adapted="${k}">${x}</button>`).join('')}</div><div id="rr-why" aria-live="polite"></div></div><details><summary>Original paper’s key · choices may differ</summary><p>Q${r.n} · ${r.key}</p></details>`:r.key==='-'?'<b>Bonus item · No answer check</b>':`<p class="rr-tip">Read question ${r.n} in the paper, then return here to check your answer. If the PDF opens on its cover, jump to page ${r.page}.</p><div class="rr-actions" id="rr-answers"><b>Your choice</b>${opts.map(x=>`<button class="rr-btn quiet" data-rr-option="${x}">${x}</button>`).join('')}<button class="rr-btn quiet" data-rr-option="?">Reveal key</button></div><div id="rr-feedback" aria-live="polite"></div>`}</section>`,
    t?t.name+' · PYQ matches':'Paper reader',t?'Automatic topic matches may include related concepts. Check the original wording in the PDF.':'Original question numbers and the publisher’s answer key.');
   document.getElementById('rr-pick').onchange=e=>location.hash=base+'/'+path+e.target.value;
-  document.getElementById('rr-show').onclick=()=>{
-   document.getElementById('rr-frame').innerHTML=`<iframe title="airGurukul original paper" referrerpolicy="no-referrer" src="${r.url}"></iframe>`
-  };
+  document.querySelectorAll('[data-adapted]').forEach(b=>b.onclick=()=>{
+    document.getElementById('rr-why').textContent=(Number(b.dataset.adapted)===item.answer?'Correct. ':'Review the method. ')+item.explanation;
+    document.querySelectorAll('[data-adapted]').forEach(x=>x.classList.toggle('right',Number(x.dataset.adapted)===item.answer))
+  });
   document.querySelectorAll('[data-rr-option]').forEach(b=>b.onclick=()=>{
    const v=b.dataset.rrOption;document.getElementById('rr-feedback').textContent=(v==='?'?'':v===r.key?'Correct. ':'You chose '+v+'. ')+'Publisher’s answer is '+r.key+' for Q'+r.n+'.';
    document.querySelectorAll('[data-rr-option]').forEach(x=>x.classList.toggle('right',x.dataset.rrOption===r.key))
@@ -69,20 +81,20 @@ N.render=function({shell,data,intro}){
  }
  const card=t=>`<div class="rr-topic" id="rr-${t.id}">
    <div class="rr-topic-name">${shapes[t.id]?icon(t.id):''}<div><b>${t.name}</b><small>${t.id==='current'?'Adapted PYQs':'Extra practice'} · ${label(t.full).minutes} min</small></div></div>
-   <div class="rr-actions">${t.refs.length?link('matches/'+t.id+'/1',t.refs.length+' PYQ matches','text'):'<small>No tagged PYQs</small>'}
+   <div class="rr-actions">${t.refs.length?link('matches/'+t.id+'/1',t.refs.length+' PYQ matches','text'):olderLink(t)}
    ${launch(t.fast,data.drafts[t.fast]?'Resume 10':'Sprint 10','quiet')}${launch(t.full,stat(t)+' →')}</div></div>`;
  if(chapter){
   const isPlane=slug==='plane';
   page(nav(chapter.topics.length+' topics',code[subject],fields[subject])+`<section class="rr-focus">
    <div><div class="rr-over">${isPlane?'FROM THE SHIFT PAPERS':'CHAPTER TEST'}</div><h2>${isPlane?'16 adapted PYQs':'Mixed set · 30 questions'}</h2><p>${isPlane?'Reworded problems with step-by-step solutions and links to the original pages.':slug==='news'?'Reworded 2025 events tested in 2026.':'Extra practice across this chapter, with a timer and answer review.'}</p></div><div class="rr-actions">${isPlane?launch(N.planes,'Try PYQs →'):''}${launch(chapter.test,'Mixed 30',isPlane?'quiet':'')}</div></section>
    <div class="rr-line"><h2>Topic drills</h2>${link('papers','All shifts ↗','text')}</div><div class="rr-list">${chapter.topics.map(card).join('')}</div>
-   <p class="rr-tip">Sprint uses 10 questions from the 32-question set. PYQ matches open the original shift paper. Topics are tagged automatically and may overlap. Some topics have no matches in these shifts.</p>`,chapter.name,'+1 correct · −⅓ incorrect · Skip for zero. You can change your answer before submission.');return
+   <p class="rr-tip">Sprint uses 10 questions from the 32-question set. PYQ matches open the original shift paper. Topics are tagged automatically and may overlap. Links marked 2021 PYQ open an earlier question on Testbook.</p>`,chapter.name,'+1 correct · −⅓ incorrect · Skip for zero. You can change your answer before submission.');return
  }
  const resume=Object.keys(data.drafts).reverse().map(label).find(t=>t?.type==='ntpc');
  page(N.hero()+`${resume?`<div class="rr-line rr-resume"><b>${resume.name}</b>${launch(resume.id,'Resume →')}</div>`:''}
  <div class="rr-tools"><div class="rr-tabs">${[2,0,1].map(s=>`<a href="${base}/${code[s]}" class="${s===subject?'active':''}">${sets[s]}</a>`).join('')}</div>
  <input type="search" placeholder="Search all topics" id="rr-search" aria-label="Search all NTPC topics"></div>
- <div id="rr-found"></div><div id="rr-default"><div class="rr-line"><h2>${fields[subject]}</h2><span>${topics.filter(t=>t.subject===subject).length} topics</span></div>
+ <div id="rr-found"></div><div id="rr-default"><div class="rr-line"><h2>${fields[subject]}</h2><div class="rr-actions"><span>${topics.filter(t=>t.subject===subject).length} topics</span>${launch(N.sections[subject],(data.drafts[N.sections[subject]]?"Resume":"Section drill")+" · "+(subject===1?40:30)+" Q →","quiet")}</div></div>
  <div class="rr-grid">${chapters.map((c,j)=>{
   if(c.subject!==subject)return '';
   const done=c.topics.filter(t=>old(t.full)||old(t.fast)).length;
