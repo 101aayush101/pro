@@ -33,7 +33,7 @@ N.hero=(dashboard=false)=>`<section class="rr-hero">
  <h2>${dashboard?'Your NTPC practice hub':'Which topic is next?'}</h2>
  <p>${count} topics · 32 questions each · ${index.length} shift papers</p>
  <div class="rr-actions">${dashboard?link('maths','Explore NTPC →','light'):launch(N.mock,'Start 90 min mock →','light')}
- ${link('papers','Past papers ↗','glass')}</div></div></section>`;
+ ${link('formulas','∑ Maths formulas','glass')}${link('papers','Past papers ↗','glass')}</div></div></section>`;
 N.report=(r,qs)=>{
  const unique=new Map();
  qs.forEach((q,i)=>{
@@ -44,7 +44,7 @@ N.report=(r,qs)=>{
  return `<div class="rr-review"><b>Where to spend your next 10 minutes</b><p>Review errors first. Slow answers are correct but took over 80s in Maths, 50s in Reasoning or 24s in GA.</p>${[...unique].sort((a,b)=>weight(b[1])-weight(a[1])).slice(0,4).map(([name,o])=>{const t=topics.find(t=>t.name===name);return `<a href="${base}/${t?.chapter||''}"><b>${name}</b><span>${o.wrong} wrong · ${o.skip} skipped · ${o.slow} slow ↗</span></a>`}).join('')}</div>`;
  function weight(o){return 3*o.wrong+2*o.skip+o.slow}
 };
-N.render=function({shell,data,intro}){
+N.render=function({shell,data,intro,save}){
  const [, ,slug,sub,pos]=location.hash.split('/'),chapter=chapters.find(c=>c.id===slug),subject=chapter?.subject??(code.includes(slug)?code.indexOf(slug):2);
  const old=id=>data.history.find(r=>r.testId===id);
  const stat=t=>data.drafts[t.full]?'Resume':old(t.full)?old(t.full).score+'/32':'32 Q';
@@ -54,6 +54,7 @@ N.render=function({shell,data,intro}){
   window.scrollTo(0,0)
  }
  const nav=(name,back,where='Topics')=>`<div class="rr-line"><a href="${base}/${back}">← ${where}</a><span>${name}</span></div>`;
+ if(slug==='formulas'&&N.formulas){N.formulas({page,data,save},sub);return}
  if(slug==='papers'){
   const years=['2026','2025'];
   page(nav('71 shifts','maths')+`<div class="rr-tip">Open a shift to check your answers against the publisher’s key. The original bilingual PDFs are hosted by airGurukul. Bonus items have no answer check.</div>`+years.map(year=>`<h2>${year}</h2><div class="rr-grid">${index.map(([date],p)=>date.includes(year)?`<a class="rr-block" href="${base}/paper/${p}/1"><b>${date.replace(' · S',' · Shift ')}</b><small>100 questions · View paper →</small></a>`:'').join('')}</div>`).join(''),'Previous-year papers','RRB NTPC Graduate CBT 1 · Publisher copies, not official RRB answer keys.');return
@@ -80,14 +81,14 @@ N.render=function({shell,data,intro}){
   });return
  }
  const card=t=>`<div class="rr-topic" id="rr-${t.id}">
-   <div class="rr-topic-name">${shapes[t.id]?icon(t.id):''}<div><b>${t.name}</b><small>${t.id==='current'?'Adapted PYQs':'Extra practice'} · ${label(t.full).minutes} min</small></div></div>
+   <div class="rr-topic-name">${shapes[t.id]?icon(t.id):''}<div><b>${t.name}</b>${t.subject===2?` <a class="fm-link" href="#/ntpc/formulas/${t.id}" aria-label="Formulas for ${t.name}">ƒx</a>`:''}<small>${t.id==='current'?'Adapted PYQs':'Extra practice'} · ${label(t.full).minutes} min</small></div></div>
    <div class="rr-actions">${t.refs.length?link('matches/'+t.id+'/1',t.refs.length+' PYQ matches','text'):olderLink(t)}
    ${launch(t.fast,data.drafts[t.fast]?'Resume 10':'Sprint 10','quiet')}${launch(t.full,stat(t)+' →')}</div></div>`;
  if(chapter){
   const isPlane=slug==='plane';
   page(nav(chapter.topics.length+' topics',code[subject],fields[subject])+`<section class="rr-focus">
    <div><div class="rr-over">${isPlane?'FROM THE SHIFT PAPERS':'CHAPTER TEST'}</div><h2>${isPlane?'16 adapted PYQs':'Mixed set · 30 questions'}</h2><p>${isPlane?'Reworded problems with step-by-step solutions and links to the original pages.':slug==='news'?'Reworded 2025 events tested in 2026.':'Extra practice across this chapter, with a timer and answer review.'}</p></div><div class="rr-actions">${isPlane?launch(N.planes,'Try PYQs →'):''}${launch(chapter.test,'Mixed 30',isPlane?'quiet':'')}</div></section>
-   <div class="rr-line"><h2>Topic drills</h2>${link('papers','All shifts ↗','text')}</div><div class="rr-list">${chapter.topics.map(card).join('')}</div>
+   <div class="rr-line"><h2>Topic drills</h2><div class="rr-actions">${subject===2?link('formulas/sheet/'+chapter.id,'Chapter formulas','quiet'):''}${link('papers','All shifts ↗','text')}</div></div><div class="rr-list">${chapter.topics.map(card).join('')}</div>
    <p class="rr-tip">Sprint uses 10 questions from the 32-question set. PYQ matches open the original shift paper. Topics are tagged automatically and may overlap. Links marked 2021 PYQ open an earlier question on Testbook.</p>`,chapter.name,'+1 correct · −⅓ incorrect · Skip for zero. You can change your answer before submission.');return
  }
  const resume=Object.keys(data.drafts).reverse().map(label).find(t=>t?.type==='ntpc');
