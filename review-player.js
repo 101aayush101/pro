@@ -51,7 +51,7 @@ function mount({result,questions,filter='all'}){
           </div>
           ${reveal?`<div class="rp-solution">
              <strong>Correct answer: ${letter[q.answer]}. ${escapeHtml(q.options[q.answer])}</strong>
-             <p>${escapeHtml(q.explanation||'Explanation not available.')}</p>
+             <p>${escapeHtml(q.explanation||'Explanation not available.')}</p>${window.NTPC?.cite(q)||""}
              <div class="rp-original"><strong>Your original response:</strong> ${original===null?'Not attempted':letter[original]+'. '+escapeHtml(q.options[original])} <span>· This retry does not change your ${escapeHtml(result.score)} marks.</span></div>
           </div>`:`<p class="rp-hidden-note">Choose an option and select Check answer, or reveal the solution. Your original answer stays hidden until then.</p>`}
         </div>
