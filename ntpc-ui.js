@@ -8,7 +8,7 @@ const list=Array.from({length:index.length},(_,p)=>Array.from({length:100},(_,i)
  if(ref.key!=='-')map.get(ref.topic)?.refs.push(ref);
  return ref
 }));
-const base='#/ntpc', count=topics.length, sets=['Reasoning','General Awareness','Maths'], code=['logic','ga','maths'];
+const base='#/ntpc', count=topics.length, sets=['Reasoning','General Awareness','Maths'], code=['reasoning','ga','maths'];
 const shapes={triangle:'M7 49L34 8L60 49Z M34 8V49',square:'M12 9H53V50H12Z M12 9L53 50',rectangle:'M4 13H60V47H4Z M4 13L60 47',parallelogram:'M17 13H61L47 47H3Z M17 13V47',rhombus:'M3 30L32 6L61 30L32 54Z M3 30H61 M32 6V54',trapezium:'M18 13H48L61 48H3Z M18 13V48',circle:'M32 30H55 M55 30A23 23 0 1 1 9 30A23 23 0 1 1 55 30',sector:'M10 48V8A40 40 0 0 1 50 48Z'};
 const icon=id=>`<svg class="rr-shape" viewBox="0 0 64 60" aria-hidden="true"><path d="${shapes[id]}" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" fill="currentColor" fill-opacity=".1"/></svg>`;
 const glyph=['△','◇','09','÷','∶','%','₹','◷','↗','∑','x²','∠','θ','…','AB','↳','▦','∩','⌛','§','◎','₹','⚛','⌘','♬','✦','◷','Aa','§','★','♧'];

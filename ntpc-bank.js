@@ -703,7 +703,7 @@ function mix(pool,count,seed){
 for(const c of chapters)c.test=register('mix-'+c.id,c.name+' · Mixed',30,Math.ceil(30*seconds[c.subject]/60),c.subject,c.id,()=>mix(c.topics,30,917),c.id==='news');
 const mock=register('mock','Graduate CBT 1 · Mixed practice',100,90,-1,'',()=>[1,2,0].flatMap(s=>mix(originalTopics.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,426+s)));
 const planes=register('plane-past','Mensuration 2D · Adapted PYQs',16,22,2,'plane',()=>planeTest.map(([slug,p,n,...args],i)=>({...question(topics.find(t=>t.id===slug),32+i,...args),source:[p,n]})),true);
-const sections=[0,1,2].map(s=>register('section-'+s,fields[s]+' · Section drill',s===1?40:30,[25,16,40][s],s,['logic','ga','maths'][s],()=>mix(topics.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,210+s)));
+const sections=[0,1,2].map(s=>register('section-'+s,fields[s]+' · Section drill',s===1?40:30,[25,16,40][s],s,['reasoning','ga','maths'][s],()=>mix(topics.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,210+s)));
 const oldGet=D.getQuestions;
 D.getQuestions=t=>generators.has(t.id)?generators.get(t.id)():oldGet(t);
 window.NTPC={topics,chapters,fields,planes,mock,sections,prefix};
