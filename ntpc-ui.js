@@ -24,14 +24,15 @@ const olderLink=t=>{
  return url?`<a class="rr-btn text" title="Testbook · ${d}" href="${url}" target="_blank" rel="noopener noreferrer">2021 PYQ ↗</a>`:'<small>No tagged PYQs</small>'
 };
 const adapted=new Map();
-for(const id of [N.planes,map.get('current').full]){
- for(const q of window.CGL_DATA.getQuestions(label(id)))adapted.set(q.source.join('-'),q)
+for(const id of [N.planes,map.get('current').full,...N.historyUnits.filter(t=>t.pyqCount).map(t=>t.full)]){
+ for(const q of window.CGL_DATA.getQuestions(label(id)))if(q.source)adapted.set(q.source.join('-'),q)
 }
 
 const launch=(id,txt,style='')=>`<button class="rr-btn ${style}" data-start-rr="${id}">${txt}</button>`;
 const link=(path,txt,style='')=>`<a class="rr-btn ${style}" href="${base}/${path}">${txt}</a>`;
 const srcLink=r=>`<a class="rr-paperlink" href="${r.url}" target="_blank" rel="noopener noreferrer">airGurukul · ${r.date} · Q${r.n} · p. ${r.page} ↗</a>`;
-N.cite=q=>q.source&&Array.isArray(q.source)&&list[q.source[0]]?.[q.source[1]-1]?srcLink(list[q.source[0]][q.source[1]-1]):'';
+N.sourceLabel=q=>q.externalSource?q.externalSource[1]:q.source&&list[q.source[0]]?.[q.source[1]-1]?.date||'';
+N.cite=q=>q.externalSource?`<a class="rr-paperlink" href="${q.externalSource[0]}" target="_blank" rel="noopener noreferrer">Testbook · ${q.externalSource[1]} ↗</a>`:q.source&&Array.isArray(q.source)&&list[q.source[0]]?.[q.source[1]-1]?srcLink(list[q.source[0]][q.source[1]-1]):'';
 N.hero=(dashboard=false)=>`<section class="rr-hero">
  <div><div class="rr-over"><i></i> RRB NTPC &nbsp; / &nbsp; GRADUATE CBT 1</div>
  <h2>${dashboard?'Your NTPC practice hub':'Which topic is next?'}</h2>
@@ -51,7 +52,7 @@ N.report=(r,qs)=>{
 N.render=function({shell,data,intro,save}){
  const [, ,slug,sub,pos]=location.hash.split('/'),chapter=chapters.find(c=>c.id===slug),subject=chapter?.subject??(code.includes(slug)?code.indexOf(slug):2);
  const old=id=>data.history.find(r=>r.testId===id);
- const stat=t=>data.drafts[t.full]?'Resume':old(t.full)?old(t.full).score+'/32':'32 Q';
+ const stat=t=>data.drafts[t.full]?'Resume':old(t.full)?old(t.full).score+'/'+label(t.full).questionCount:label(t.full).questionCount+' Q';
  function page(body,title='NTPC practice',hint='Choose a chapter, practise a topic or open a previous paper.'){
   shell(`<div class="rr">${body}</div>`,title,hint);
   document.querySelectorAll('[data-start-rr]').forEach(b=>b.onclick=()=>intro(b.dataset.startRr));
@@ -97,13 +98,14 @@ N.render=function({shell,data,intro,save}){
   const shown=focused?[focused]:units;
   const quick={ancient:['ivc','maurya','gupta'],medieval:['sultanate','mughal','maratha'],modern:['revolt','gandhi','revolution']};
   const short={ivc:'IVC',maurya:'Mauryas',gupta:'Guptas',sultanate:'Delhi Sultanate',mughal:'Mughals',maratha:'Marathas',revolt:'1857',gandhi:'Gandhi',revolution:'INA'};
+  const legacy=t=>[t.legacyFull,t.legacyFast].filter(id=>id&&data.drafts[id]).map(id=>launch(id,'Resume earlier '+label(id).questionCount+' Q','quiet')).join('');
   const row=t=>`<article class="rr-topic">
    <div class="rr-topic-name"><span class="hh-number">${String(units.indexOf(t)+1).padStart(2,'0')}</span>
-   <div><b>${t.name}</b><small>${t.focus}</small></div></div>
+   <div><b>${t.name}</b><small>${t.focus}</small><small><b>${t.pyqCount||0} adapted PYQs</b> + ${t.practiceCount||32} extra practice</small></div></div>
    <div class="rr-actions">${pastLink(t)}
-    ${launch(t.fast,data.drafts[t.fast]?'Resume 10':'Sprint 10','quiet')}${launch(t.full,stat(t)+' →')}
+    ${launch(t.fast,data.drafts[t.fast]?'Resume 10':'Sprint 10','quiet')}${launch(t.full,stat(t)+' →')}${legacy(t)}
    </div></article>`;
-  const completed=units.filter(t=>old(t.full)||old(t.fast)).length;
+  const completed=units.filter(t=>old(t.full)||old(t.fast)||old(t.legacyFull)||old(t.legacyFast)).length;
   page(`<div class="hh">
    <div class="rr-line"><a href="${base}/ga">← General Awareness</a>
     <div class="rr-actions">${link('papers','All shifts ↗','text')}${launch(chapter.test,(data.drafts[chapter.test]?'Resume':'Mixed')+' 30')}</div></div>
@@ -113,8 +115,8 @@ N.render=function({shell,data,intro,save}){
    <div class="rr-list">${shown.map(row).join('')}</div>
    <div class="rr-line"><h2>Mixed revision</h2><span>${completed} of ${units.length} topics practised</span></div>
    <div class="rr-list">${card(era)}</div>
-   <p class="rr-tip">Sprint 10 uses questions from the full set. PYQ links open original shift references or individual past questions on Testbook. Mixed 30 covers all three periods.</p>
-  </div>`,chapter.name,'Extra practice · 10 questions in 4 min or 32 in 13 min · +1 correct, −⅓ wrong, 0 skipped');
+   <p class="rr-tip">PYQs are included directly in each timed topic set. Sprint 10 prioritises PYQs. Review answers to open the original shift. Earlier saved attempts remain available under Previous Attempts. Mixed 30 covers all three periods.</p>
+  </div>`,chapter.name,'PYQs + extra practice · timed topic drills · +1 correct, −⅓ wrong, 0 skipped');
   return
  }
  if(chapter){
@@ -132,7 +134,7 @@ N.render=function({shell,data,intro,save}){
  <div class="rr-grid">${chapters.map((c,j)=>{
   if(c.subject!==subject)return '';
   const history=c.id==='history'&&N.historyUnits.length,rows=history?[...N.historyUnits,...c.topics]:c.topics;
-  const done=rows.filter(t=>old(t.full)||old(t.fast)).length;
+  const done=rows.filter(t=>old(t.full)||old(t.fast)||old(t.legacyFull)||old(t.legacyFast)).length;
   return `<a href="${base}/${c.id}" class="rr-block rr-c${j%4}"><div class="rr-line"><span class="rr-icon">${glyph[j]}</span><small>${history?history+' topics + 3 mixed sets':rows.length+' topics'} &nbsp; ↗</small></div><b>${c.name}</b><p>${c.topics.map(t=>t.name).join(' · ')}</p>${done?`<small>${done} / ${rows.length} practised</small>`:''}</a>`
  }).join('')}</div></div><p class="rr-tip">Extra practice uses original problems, including variations on the same method. Adapted PYQs have source links. Past papers open third-party PDFs and use the publisher’s keys.</p>`);
  const search=document.getElementById('rr-search');

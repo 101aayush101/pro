@@ -711,6 +711,35 @@ for(const t of topics){
  t.full=register(t.id,t.name,32,Math.ceil(32*seconds[t.subject]/60),t.subject,back,()=>range(32,i=>build(t,i)),t.id==='current');
  t.fast=register(t.id+'-10',t.name+' · Sprint',10,Math.ceil(10*seconds[t.subject]/60),t.subject,back,()=>shuffle(range(32,i=>i),619).slice(0,10).map(i=>build(t,i)),t.id==='current')
 }
+// Version the new practice sets so old attempts and paused exams retain their exact questions.
+const normalized=s=>String(s).toLowerCase().replace(/\([^)]*\)/g,'').replace(/[^a-z0-9]/g,'').replace('rajarammohanroy','rajarammohanroy');
+for(const t of historyUnits){
+ const entries=window.RRB_HISTORY_PYQS?.[t.id]||[];
+ if(!entries.length)continue;
+ const past=entries.map(([ref,stem,key,why,choices],i)=>{
+  const q=question(t,1000+i,stem,key,why,choices);
+  if(ref){q.source=ref;if(!t.past.some(([p,n])=>p===ref[0]&&n===ref[1]))t.past.push(ref)}
+  else q.externalSource=t.external;
+  q.historyPyq=true;return q
+ });
+ const norm=s=>normalized(s).replace(/(?:the|battleof|king|emperor)/g,'').replace('rajarammohunroy','rajarammohanroy').replace('rajarammohanroy','rajarammohanroy');
+ const excluded=new Set(past.map(q=>norm(q.options[q.answer])));
+ const original=range(32,i=>build(t,i));
+ const remaining=original.filter(q=>!excluded.has(norm(q.options[q.answer])));
+ // Retain at least 30 items and at least ten distinct extra questions wherever possible.
+ // If a concept overlaps, use a different original fact instead of a repeat.
+ const size=Math.min(Math.max(32,past.length+10),past.length+remaining.length);
+ const full=shuffle([...past,...remaining.slice(0,size-past.length)],1733);
+ const sprint=shuffle([...shuffle(past,831).slice(0,10),...remaining.slice(0,Math.max(0,10-past.length))],582);
+ t.legacyFull=t.full;t.legacyFast=t.fast;t.pyqCount=past.length;t.practiceCount=full.length-past.length;
+ const back='history/'+t.id;
+ t.full=register(t.id+'-pyq',t.name+' · PYQs + practice',full.length,Math.ceil(full.length*24/60),1,back,()=>full.map(q=>({...q})));
+ t.fast=register(t.id+'-pyq-10',t.name+' · PYQ sprint',sprint.length,Math.ceil(sprint.length*24/60),1,back,()=>sprint.map(q=>({...q})));
+ for(const [id,qs] of [[t.full,full],[t.fast,sprint]]){
+  const test=D.catalog.find(x=>x.id===id),n=qs.filter(q=>q.historyPyq).length;
+  test.mixedSources=true;test.sourceNote=n+' reworded, source-linked PYQs + '+(qs.length-n)+' extra practice questions. Each PYQ is marked with its exam date and shift where published. The original reference is available in answer review.';
+ }
+}
 function mix(pool,count,seed){
  const order=shuffle(pool,seed);
  return range(count,i=>{const t=order[i%order.length],j=Math.floor(i/order.length);return build(t,shuffle(range(32,x=>x),seed+i%order.length)[j])})
