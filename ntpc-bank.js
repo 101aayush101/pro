@@ -692,9 +692,24 @@ function register(slug,name,count,mins,sub,back,make,adapted=false){
  generators.set(id,make);D.catalog.push(test);return id
 }
 const seconds=[50,24,80],build=(t,i)=>t.make(t,i);
+// Preserve the membership and order of existing mixed tests and saved attempts.
+const sectionPool=topics.slice(), historyUnits=[];
+for(const u of window.RRB_HISTORY||[]){
+ const {items,...meta}=u;
+ const queue=shuffle(items,Array.from(u.id).reduce((v,c)=>31*v+c.charCodeAt(0)|0,71));
+ const t={...meta,subject:1,chapter:'history',refs:[],make:(t,i)=>{
+  const [stem,key,why,choices,clues]=queue[i];
+  const q=question(t,i,stem,key,why,choices);
+  const alt=q.options.find(o=>o!==key);
+  if(clues?.[alt])q.explanation=why+' Compare with '+alt+' → '+clues[alt]+'.';
+  return q
+ }};
+ historyUnits.push(t);topics.push(t)
+}
 for(const t of topics){
- t.full=register(t.id,t.name,32,Math.ceil(32*seconds[t.subject]/60),t.subject,t.chapter,()=>range(32,i=>build(t,i)),t.id==='current');
- t.fast=register(t.id+'-10',t.name+' · Sprint',10,Math.ceil(10*seconds[t.subject]/60),t.subject,t.chapter,()=>shuffle(range(32,i=>i),619).slice(0,10).map(i=>build(t,i)),t.id==='current')
+ const back=t.era?'history/'+t.id:t.chapter;
+ t.full=register(t.id,t.name,32,Math.ceil(32*seconds[t.subject]/60),t.subject,back,()=>range(32,i=>build(t,i)),t.id==='current');
+ t.fast=register(t.id+'-10',t.name+' · Sprint',10,Math.ceil(10*seconds[t.subject]/60),t.subject,back,()=>shuffle(range(32,i=>i),619).slice(0,10).map(i=>build(t,i)),t.id==='current')
 }
 function mix(pool,count,seed){
  const order=shuffle(pool,seed);
@@ -703,8 +718,8 @@ function mix(pool,count,seed){
 for(const c of chapters)c.test=register('mix-'+c.id,c.name+' · Mixed',30,Math.ceil(30*seconds[c.subject]/60),c.subject,c.id,()=>mix(c.topics,30,917),c.id==='news');
 const mock=register('mock','Graduate CBT 1 · Mixed practice',100,90,-1,'',()=>[1,2,0].flatMap(s=>mix(originalTopics.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,426+s)));
 const planes=register('plane-past','Mensuration 2D · Adapted PYQs',16,22,2,'plane',()=>planeTest.map(([slug,p,n,...args],i)=>({...question(topics.find(t=>t.id===slug),32+i,...args),source:[p,n]})),true);
-const sections=[0,1,2].map(s=>register('section-'+s,fields[s]+' · Section drill',s===1?40:30,[25,16,40][s],s,['reasoning','ga','maths'][s],()=>mix(topics.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,210+s)));
+const sections=[0,1,2].map(s=>register('section-'+s,fields[s]+' · Section drill',s===1?40:30,[25,16,40][s],s,['reasoning','ga','maths'][s],()=>mix(sectionPool.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,210+s)));
 const oldGet=D.getQuestions;
 D.getQuestions=t=>generators.has(t.id)?generators.get(t.id)():oldGet(t);
-window.NTPC={topics,chapters,fields,planes,mock,sections,prefix};
+window.NTPC={topics,historyUnits,chapters,fields,planes,mock,sections,prefix};
 })();
