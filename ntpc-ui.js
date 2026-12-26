@@ -38,7 +38,7 @@ N.hero=(dashboard=false)=>`<section class="rr-hero">
  <h2>${dashboard?'Your NTPC practice hub':'Which topic is next?'}</h2>
  <p>${count} topics · 32 questions each · ${index.length} shift papers</p>
  <div class="rr-actions">${dashboard?link('maths','Explore NTPC →','light'):launch(N.mock,'Start 90 min mock →','light')}
- ${link('formulas','∑ Maths formulas','glass')}${link('papers','Past papers ↗','glass')}</div></div></section>`;
+ ${link('formulas','∑ Maths formulas','glass')}${link('maps','GS mind maps','glass')}${link('papers','Past papers ↗','glass')}</div></div></section>`;
 N.report=(r,qs)=>{
  const unique=new Map();
  qs.forEach((q,i)=>{
@@ -59,6 +59,7 @@ N.render=function({shell,data,intro,save}){
   window.scrollTo(0,0)
  }
  const nav=(name,back,where='Topics')=>`<div class="rr-line"><a href="${base}/${back}">← ${where}</a><span>${name}</span></div>`;
+ if(slug==='maps'&&N.openMindMap){N.openMindMap({page,data},sub,pos);return}
  if(slug==='formulas'&&N.formulas){N.formulas({page,data,save},sub);return}
  if(slug==='papers'){
   const years=['2026','2025'];
@@ -87,8 +88,9 @@ N.render=function({shell,data,intro,save}){
  }
  const pastLink=t=>t.refs.length?link('matches/'+t.id+'/1',t.refs.length+(t.refs.length===1?' PYQ match':' PYQ matches'),'text'):
   t.external?`<a class="rr-btn text" href="${t.external[0]}" target="_blank" rel="noopener noreferrer" title="Testbook · ${t.external[1]}">${t.external[1].match(/20[0-9]{2}/)[0]} PYQ ↗</a>`:olderLink(t);
+ const mind=t=>`<a class="gs-topic-link" href="${base}/maps/${t.id}" aria-label="Mind map for ${t.name}">Mind map</a>`;
  const card=t=>`<div class="rr-topic" id="rr-${t.id}">
-   <div class="rr-topic-name">${shapes[t.id]?icon(t.id):''}<div><b>${t.name}</b>${t.subject===2?` <a class="fm-link" href="#/ntpc/formulas/${t.id}" aria-label="Formulas for ${t.name}">ƒx</a>`:''}<small>${t.id==='current'?'Adapted PYQs':'Extra practice'} · ${label(t.full).minutes} min</small></div></div>
+   <div class="rr-topic-name">${shapes[t.id]?icon(t.id):''}<div><b>${t.name}</b>${t.subject===2?` <a class="fm-link" href="#/ntpc/formulas/${t.id}" aria-label="Formulas for ${t.name}">ƒx</a>`:t.subject===1?mind(t):''}<small>${t.id==='current'?'Adapted PYQs':'Extra practice'} · ${label(t.full).minutes} min</small></div></div>
    <div class="rr-actions">${pastLink(t)}
    ${launch(t.fast,data.drafts[t.fast]?'Resume 10':'Sprint 10','quiet')}${launch(t.full,stat(t)+' →')}</div></div>`;
  if(slug==='history'&&N.historyUnits.length){
@@ -101,14 +103,14 @@ N.render=function({shell,data,intro,save}){
   const legacy=t=>[t.legacyFull,t.legacyFast].filter(id=>id&&data.drafts[id]).map(id=>launch(id,'Resume earlier '+label(id).questionCount+' Q','quiet')).join('');
   const row=t=>`<article class="rr-topic">
    <div class="rr-topic-name"><span class="hh-number">${String(units.indexOf(t)+1).padStart(2,'0')}</span>
-   <div><b>${t.name}</b><small>${t.focus}</small><small><b>${t.pyqCount||0} adapted PYQs</b> + ${t.practiceCount||32} extra practice</small></div></div>
+   <div><b>${t.name}</b>${mind(t)}<small>${t.focus}</small><small><b>${t.pyqCount||0} adapted PYQs</b> + ${t.practiceCount||32} extra practice</small></div></div>
    <div class="rr-actions">${pastLink(t)}
     ${launch(t.fast,data.drafts[t.fast]?'Resume 10':'Sprint 10','quiet')}${launch(t.full,stat(t)+' →')}${legacy(t)}
    </div></article>`;
   const completed=units.filter(t=>old(t.full)||old(t.fast)||old(t.legacyFull)||old(t.legacyFast)).length;
   page(`<div class="hh">
    <div class="rr-line"><a href="${base}/ga">← General Awareness</a>
-    <div class="rr-actions">${link('papers','All shifts ↗','text')}${launch(chapter.test,(data.drafts[chapter.test]?'Resume':'Mixed')+' 30')}</div></div>
+    <div class="rr-actions">${link('maps/'+(focused||era).id,'Mind map','quiet')}${link('papers','All shifts ↗','text')}${launch(chapter.test,(data.drafts[chapter.test]?'Resume':'Mixed')+' 30')}</div></div>
    <nav class="rr-tabs" aria-label="History periods">${eras.map(e=>`<a class="${e===era?'active':''}" href="${base}/history/${e.id}" ${e===era?'aria-current="page"':''}>${e.name} <span>${N.historyUnits.filter(t=>t.era===e.id).length}</span></a>`).join('')}</nav>
    <div class="rr-line"><h2>${focused?'Topic drill':era.name+' drills'}</h2>
     <div class="hh-jump">${focused?link('history/'+era.id,'← All '+units.length+' topics','quiet'):quick[era.id].map(id=>link('history/'+id,short[id],'quiet')).join('')}</div></div>
@@ -123,14 +125,14 @@ N.render=function({shell,data,intro,save}){
   const isPlane=slug==='plane';
   page(nav(chapter.topics.length+' topics',code[subject],fields[subject])+`<section class="rr-focus">
    <div><div class="rr-over">${isPlane?'FROM THE SHIFT PAPERS':'CHAPTER TEST'}</div><h2>${isPlane?'16 adapted PYQs':'Mixed set · 30 questions'}</h2><p>${isPlane?'Reworded problems with step-by-step solutions and links to the original pages.':slug==='news'?'Reworded 2025 events tested in 2026.':'Extra practice across this chapter, with a timer and answer review.'}</p></div><div class="rr-actions">${isPlane?launch(N.planes,'Try PYQs →'):''}${launch(chapter.test,'Mixed 30',isPlane?'quiet':'')}</div></section>
-   <div class="rr-line"><h2>Topic drills</h2><div class="rr-actions">${subject===2?link('formulas/sheet/'+chapter.id,'Chapter formulas','quiet'):''}${link('papers','All shifts ↗','text')}</div></div><div class="rr-list">${chapter.topics.map(card).join('')}</div>
+   <div class="rr-line"><h2>Topic drills</h2><div class="rr-actions">${subject===1?link('maps/'+chapter.topics[0].id,'Mind maps','quiet'):''}${subject===2?link('formulas/sheet/'+chapter.id,'Chapter formulas','quiet'):''}${link('papers','All shifts ↗','text')}</div></div><div class="rr-list">${chapter.topics.map(card).join('')}</div>
    <p class="rr-tip">Sprint uses 10 questions from the 32-question set. PYQ matches open the original shift paper. Topics are tagged automatically and may overlap. Links marked 2021 PYQ open an earlier question on Testbook.</p>`,chapter.name,'+1 correct · −⅓ incorrect · Skip for zero. You can change your answer before submission.');return
  }
  const resume=Object.keys(data.drafts).reverse().map(label).find(t=>t?.type==='ntpc');
  page(N.hero()+`${resume?`<div class="rr-line rr-resume"><b>${resume.name}</b>${launch(resume.id,'Resume →')}</div>`:''}
  <div class="rr-tools"><div class="rr-tabs">${[2,0,1].map(s=>`<a href="${base}/${code[s]}" class="${s===subject?'active':''}">${sets[s]}</a>`).join('')}</div>
  <input type="search" placeholder="Search all topics" id="rr-search" aria-label="Search all NTPC topics"></div>
- <div id="rr-found"></div><div id="rr-default"><div class="rr-line"><h2>${fields[subject]}</h2><div class="rr-actions"><span>${topics.filter(t=>t.subject===subject).length} topics</span>${launch(N.sections[subject],(data.drafts[N.sections[subject]]?"Resume":"Section drill")+" · "+(subject===1?40:30)+" Q →","quiet")}</div></div>
+ <div id="rr-found"></div><div id="rr-default"><div class="rr-line"><h2>${fields[subject]}</h2><div class="rr-actions">${subject===1?link('maps','GS mind maps'):''}<span>${topics.filter(t=>t.subject===subject).length} topics</span>${launch(N.sections[subject],(data.drafts[N.sections[subject]]?"Resume":"Section drill")+" · "+(subject===1?40:30)+" Q →","quiet")}</div></div>
  <div class="rr-grid">${chapters.map((c,j)=>{
   if(c.subject!==subject)return '';
   const history=c.id==='history'&&N.historyUnits.length,rows=history?[...N.historyUnits,...c.topics]:c.topics;

@@ -5,16 +5,18 @@
 const units=[];
 let era='ancient';
 function unit(id,name,focus,rows) {
+ const studyGroups=[];
  const items=rows.trim().split('\n').flatMap(row=>{
   const [ask,...entries]=row.split('|');
   const pairs=entries.map(x=>x.split('='));
+  studyGroups.push(pairs.map(([cue,key])=>[cue,key]));
   const clues=Object.fromEntries(pairs.map(([clue,key])=>[key,clue]));
   return pairs.map(([clue,key,tip,other])=>{
    const pool=other?other.split('/'):Object.keys(clues);
    return [ask.replace('_',clue),key,tip||clue[0].toUpperCase()+clue.slice(1)+' → '+key+'.',pool,other?null:clues]
   });
  });
- units.push({id,name,focus,era,items});
+ units.push({id,name,focus,era,items,studyGroups});
 }
 unit('prehistory','Prehistory & archaeological sources','Stone tools, early farming and how we date finds',`
 Which field specialises in _?|ancient inscriptions=Epigraphy|coins and currency=Numismatics|ancient handwriting and scripts=Palaeography|material remains of human activity=Archaeology

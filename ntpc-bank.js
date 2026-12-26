@@ -487,13 +487,18 @@ drills('graph','Graphs & tables',[
 ]);
 
 /* Single-valued recall prompts, grouped by the kind of answer. */
+// Preserve study pairs before shuffling the quiz. Map selections never rebuild the tests.
+const revisionPairs=new Map();
 function facts(id,name,...groups){
+ const pairsForMap=[];
  const items=groups.flatMap(([ask,list])=>{
    const pairs=list.split('|').map(v=>v.split('='));
+   pairsForMap.push(...pairs);
    const pool=ask.startsWith('How many years')?['3','4','5','6','7']:pairs.map(p=>p[1]);
    return pairs.map(([cue,y])=>[ask.replace('_',cue),y,cue+' → '+y+'.',pool])
  });
  if(items.length!==32||items.some(i=>!i[1]))throw Error('Check facts for '+id+' '+items.length);
+ revisionPairs.set(id,pairsForMap);
  const queue=shuffle(items,id.length*61);
  topic(id,name,(t,i)=>question(t,i,...queue[i]))
 }
@@ -750,5 +755,5 @@ const planes=register('plane-past','Mensuration 2D · Adapted PYQs',16,22,2,'pla
 const sections=[0,1,2].map(s=>register('section-'+s,fields[s]+' · Section drill',s===1?40:30,[25,16,40][s],s,['reasoning','ga','maths'][s],()=>mix(sectionPool.filter(t=>t.subject===s&&t.id!=='current'),s===1?40:30,210+s)));
 const oldGet=D.getQuestions;
 D.getQuestions=t=>generators.has(t.id)?generators.get(t.id)():oldGet(t);
-window.NTPC={topics,historyUnits,chapters,fields,planes,mock,sections,prefix};
+window.NTPC={topics,historyUnits,chapters,fields,planes,mock,sections,prefix,revisionPairs};
 })();
